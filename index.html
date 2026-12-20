@@ -428,9 +428,9 @@ function shiftVec(dx,dy){const g=vg();if(!g)return;(g.s||[]).forEach(st=>{for(le
 const CAPS=/[A-ZÁÉÍÓÚÀÈÒÏÜÑÇ]/;
 function drawCtx(){const cn=$('#ctxc');if(!cur||view!=='draw')return;const d=devicePixelRatio||1,h=Math.round(34*d),px=P.type==='pixel',gw=px?Math.round(h*P.pixel.cols/(P.pixel.rows*(P.pixel.aspect||1))):h,gap=px?gw/P.pixel.cols:h*.07;
   const seq=CAPS.test(cur)?['H','H',cur,'O','O']:/[0-9]/.test(cur)?['0','0',cur,'1','1']:['n','n',cur,'o','o'];
-  const parts=seq.map(c=>{if(!has(c))return{c,w:h*.45};const oc=document.createElement('canvas');oc.width=gw;oc.height=h;const x=oc.getContext('2d');inkTo(x,c,gw,h);const a=x.getImageData(0,0,gw,h).data;let x0=gw,x1=-1;for(let i=3;i<a.length;i+=4)if(a[i]>40){const X=((i-3)/4)%gw;if(X<x0)x0=X;if(X>x1)x1=X}if(x1<0)return{c,w:h*.3};if(P.opt.mono&&px){x0=0;x1=gw-1}return{c,oc,x0,w:x1-x0+1}});
+  const parts=seq.map(c=>{if(!has(c))return{c,w:h*.45};const oc=document.createElement('canvas');oc.width=gw;oc.height=h;const x=oc.getContext('2d');inkTo(x,c,gw,h);const a=x.getImageData(0,0,gw,h).data;let x0=gw,x1=-1;for(let i=3;i<a.length;i+=4)if(a[i]>40){const X=((i-3)/4)%gw;if(X<x0)x0=X;if(X>x1)x1=X}if(x1<0)return{c,w:h*.3};return{c,oc,x0,w:x1-x0+1}});if(P.opt.mono){const cw=px?gw:Math.max(...parts.map(p=>p.w));parts.forEach(p=>{p.pad=(cw-p.w)/2;p.w=cw})}
   const pad=Math.round(8*d),W=Math.round(parts.reduce((s,p)=>s+p.w,0)+gap*(parts.length-1)+pad*2);cn.width=W;cn.height=h+pad;cn.style.width=W/d+'px';cn.style.height=(h+pad)/d+'px';
-  const x=cn.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,h+pad);let X=pad;for(const p of parts){if(p.oc)x.drawImage(p.oc,p.x0,0,p.w,h,X,pad/2,p.w,h);else{x.fillStyle='#ddd';x.fillRect(X,pad/2+h*.35,p.w,h*.4)}X+=p.w+gap}}
+  const x=cn.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,h+pad);let X=pad;for(const p of parts){const pd=p.pad||0,iw=p.w-2*pd;if(p.oc)x.drawImage(p.oc,p.x0,0,iw,h,X+pd,pad/2,iw,h);else{x.fillStyle='#ddd';x.fillRect(X,pad/2+h*.35,p.w,h*.4)}X+=p.w+gap}}
 function select(c){if(!c)return;cur=c;const L=chars(),i=L.indexOf(c);$('#chars').querySelectorAll('button').forEach(b=>b.classList.toggle('cur',+b.dataset.i===i));const b=$('#chars').querySelector(`[data-i="${i}"]`);if(b)b.scrollIntoView({inline:'center',block:'nearest'});$('#bigch').textContent=c;autoTag();fillCopy();renderLayer();draw();drawCtx()}
 function autoTag(){$('#autot').textContent=!has(cur)&&canComp(cur)?t('auto'):''}
 function renderStrip(){const L=chars();if(!L.includes(cur))cur=L[0];$('#chars').innerHTML=L.map((c,i)=>`<button data-i="${i}" class="${has(c)?'has':canComp(c)?'auto':''}${c===cur?' cur':''}">${esc(c)}</button>`).join('');select(cur)}
@@ -542,7 +542,7 @@ function build(){
   const sp=px?o.gap*M.ux/2:o.spacing,cols=P.pixel.cols;
   const monoAdv=px?(cols+o.gap)*M.ux:Math.round(Math.max(300,...items.filter(i=>i[2]).map(i=>i[2].x1-i[2].x0))+2*sp);
   for(const [c,S,b] of items){const path=new opentype.Path();let adv=Math.round(M.upm*.2+2*sp);
-    if(b){const w=b.x1-b.x0,ox=px?(o.mono?sp:sp-b.x0):(o.mono?(monoAdv-w)/2-b.x0:sp-b.x0);adv=o.mono?monoAdv:Math.round(w+2*sp);
+    if(b){const w=b.x1-b.x0,ox=px?(o.mono?sp+Math.floor((cols*M.ux-w)/2/M.ux)*M.ux-b.x0:sp-b.x0):(o.mono?(monoAdv-w)/2-b.x0:sp-b.x0);adv=o.mono?monoAdv:Math.round(w+2*sp);
       for(const l of S){const p=l.map(q=>[Math.round(ox+q[0]),Math.round(q[1])]),n=p.length;
         if(M.quad)curvy(path,p);
         else p.forEach((q,i)=>i?path.lineTo(q[0],q[1]):path.moveTo(q[0],q[1]));path.close()}}
